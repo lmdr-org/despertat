@@ -8,7 +8,7 @@ day. A small machine that stays on, such as a Raspberry Pi, runs the Desperta't 
 It listens in place of the computer's services, wakes the computer with Wake-on-LAN when
 a request needs it, holds the request until the service answers, then relays it. The
 Desperta't **agent**, on the computer, puts it back to sleep once nothing has needed it
-for a while.
+for a while. *Desperta't* is Catalan for “wake up”.
 
 ```
                 always on                                 sleeps when idle
@@ -183,6 +183,32 @@ docker run -d --name despertat --network host --restart unless-stopped \
 
 `TZ` sets the time zone of the awake window. The agent does not run in a container: it
 needs the host's logind.
+
+## Upgrading from wakegate
+
+Until v0.1.1, Desperta't was called wakegate. To upgrade, run the installation command
+from the [quick start](#quick-start) again on each machine, `agent` on the target and
+`proxy` on the machine that stays on, without `--agent-token`. The two sides can be
+upgraded in any order.
+
+The installer takes the wakegate installation over: `/etc/wakegate` becomes
+`/etc/despertat` and `/var/lib/wakegate` becomes `/var/lib/despertat`, with your
+configuration, token, idle timeout and awake window; the system user is renamed; the units
+and their overrides become `despertat-agent` and `despertat-proxy`; and the services that
+were running run again. A `wakegate` file you refer to from elsewhere (a script, a backup, a
+firewall rule) is yours to update, as are:
+
+- **Prometheus**: metrics are named `despertat_*` instead of `wakegate_*`, so alerts and
+  dashboards need the new names.
+- **HTTP clients** that read the `X-Wakegate` header: it is `X-Despertat`.
+- **Environment variables** you set yourself: `WAKEGATE_TOKEN` and `WAKEGATE_AGENT_TOKEN`
+  are `DESPERTAT_TOKEN` and `DESPERTAT_AGENT_TOKEN`.
+- **Docker**: the image is `ghcr.io/lmdr-org/despertat`, and the files are mounted under
+  `/etc/despertat` and `/var/lib/despertat`. An existing state volume can be mounted
+  there as it is. If `proxy.yaml` sets `agent_token_file`, update its path.
+
+The releases up to v0.1.1 keep the former name: `install.sh --version` accepts v0.2.0 and
+later.
 
 ## Questions
 

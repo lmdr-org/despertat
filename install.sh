@@ -15,9 +15,14 @@
 # --version vX.Y.Z picks a release (the latest by default). Configuration files and the
 # agent token are kept when it runs again: it updates the binary, the systemd unit and
 # the polkit rule, and restarts the service if it was running.
+#
+# Until v0.1.1 the project was called wakegate, and this script does not install those
+# releases. It takes over an installation made under that name: configuration, token,
+# state, user and units move to the new name, and what was running runs again.
 set -eu
 
 repo=lmdr-org/despertat
+former=wakegate
 bin=/usr/local/bin/despertat
 etc=/etc/despertat
 units=/etc/systemd/system
@@ -56,7 +61,27 @@ done
 [ "$(uname -s)" = Linux ] || die "Linux only"
 [ -d /run/systemd/system ] || die "systemd is not running on this machine"
 
+# The units an installation made under the former name left on this machine.
+former_units() {
+	for u in agent.service proxy.service; do
+		[ ! -e "$units/$former-$u" ] || echo "$former-$u"
+	done
+}
+remove_former_program() {
+	for u in $(former_units); do
+		systemctl disable --now "$u" 2>/dev/null || true
+		rm -f "$units/$u"
+	done
+	rm -f "/usr/local/bin/$former" "/etc/polkit-1/rules.d/50-$former.rules" \
+		"/etc/polkit-1/localauthority/50-local.d/50-$former.pkla"
+}
+
 uninstall() {
+	remove_former_program
+	if [ -n "$purge" ]; then
+		rm -rf /etc/wakegate /var/lib/wakegate
+		if id "$former" >/dev/null 2>&1; then userdel "$former" 2>/dev/null || true; fi
+	fi
 	for r in proxy agent; do
 		if [ -e "$units/despertat-$r.service" ]; then
 			systemctl disable --now "despertat-$r" 2>/dev/null || true
@@ -126,6 +151,59 @@ fi
 install -m 0755 "$src/despertat" "$bin"
 installed=$("$bin" version)
 
+# An installation made under the former name moves to the new one: configuration, token,
+# state, unit overrides and user. Its services stop here and start again at the end.
+rename_in() { # file...: the former paths, variables and units, and nothing else
+	sed -i \
+		-e "s#\(/etc\|/var/lib\|/usr/local/bin\)/$former\([^[:alnum:]_-]\|\$\)#\1/despertat\2#g" \
+		-e "s#$former\([- ]\)\(agent\|proxy\|user\)#despertat\1\2#g" \
+		-e "s#WAKEGATE_#DESPERTAT_#g" "$@"
+}
+move() { # from to: false when there is nothing to move, or the new name is taken
+	[ -d "$1" ] || return 1
+	if [ -e "$2" ]; then
+		echo "Kept $1, because $2 exists: compare them, then remove the one you do not need."
+		return 1
+	fi
+	mv "$1" "$2"
+}
+adopted=
+enable=
+start=
+if [ -n "$(former_units)" ] || [ -d "/etc/$former" ]; then
+	echo "Taking over the installation named $former…"
+	for u in $(former_units); do
+		n=despertat-${u#"$former"-}
+		adopted="$adopted $n"
+		if systemctl is-enabled --quiet "$u" 2>/dev/null; then enable="$enable $n"; fi
+		# "activating" is a service that keeps restarting: it is meant to run.
+		case $(systemctl is-active "$u" 2>/dev/null || true) in
+		active | activating | reloading) start="$start $n" ;;
+		esac
+	done
+	for u in $(former_units); do
+		systemctl stop "$u"
+		n=despertat-${u#"$former"-}
+		if move "$units/$u.d" "$units/$n.d"; then
+			for f in "$units/$n.d"/*.conf; do
+				[ ! -e "$f" ] || rename_in "$f"
+			done
+		fi
+	done
+	# Renamed rather than replaced, the user keeps its files and its groups.
+	if id "$former" >/dev/null 2>&1 && ! id despertat >/dev/null 2>&1 &&
+		usermod -l despertat "$former"; then
+		groupmod -n despertat "$former" || true
+	fi
+	if move "/etc/$former" "$etc"; then
+		for f in "$etc"/*.yaml; do
+			[ ! -e "$f" ] || rename_in "$f"
+		done
+	fi
+	move "/var/lib/$former" /var/lib/despertat || true
+	remove_former_program
+fi
+
 if ! id despertat >/dev/null 2>&1; then
 	nologin=$(command -v nologin || echo /bin/false)
 	if command -v useradd >/dev/null 2>&1; then
@@ -165,10 +243,26 @@ elif [ -n "$agent_token" ]; then
 	write_token "$agent_token"
 fi
 
+if [ -n "$adopted" ] && id "$former" >/dev/null 2>&1; then
+	# The former user could not be renamed: its files go to the new one.
+	[ ! -d /var/lib/despertat ] || chown -R despertat:despertat /var/lib/despertat
+	[ ! -e "$token" ] || chown root:despertat "$token"
+fi
+
+for u in $adopted; do # the other role too, when both were on this machine
+	[ ! -e "$src/deploy/$u" ] || install -m 0644 "$src/deploy/$u" "$units/$u"
+done
 install -m 0644 "$src/deploy/despertat-$role.service" "$units/despertat-$role.service"
 systemctl daemon-reload
 restarted=
-if systemctl is-active --quiet "despertat-$role"; then
+if [ -n "$adopted" ]; then
+	for u in $enable; do systemctl enable "$u" 2>/dev/null; done
+	for u in $start; do
+		[ "$u" != "despertat-$role.service" ] || restarted=1
+	done
+	# shellcheck disable=SC2086 # one word per unit
+	[ -z "$start" ] || systemctl start $start
+elif systemctl is-active --quiet "despertat-$role"; then
 	systemctl restart "despertat-$role"
 	restarted=1
 fi
