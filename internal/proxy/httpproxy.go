@@ -20,7 +20,7 @@ import (
 
 	_ "embed"
 
-	"github.com/lmdr-org/wakegate/internal/api"
+	"github.com/lmdr-org/despertat/internal/api"
 )
 
 // WakePath is served by the proxy on every HTTP service port: POST /__wake wakes the
@@ -337,7 +337,7 @@ func writeError(w http.ResponseWriter, status, retryAfter int, msg string) {
 	if retryAfter > 0 {
 		w.Header().Set("Retry-After", strconv.Itoa(retryAfter))
 	}
-	w.Header().Set("X-Wakegate", "1")
+	w.Header().Set("X-Despertat", "1")
 	writeJSON(w, status, api.NewError(msg))
 }
 

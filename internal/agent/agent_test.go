@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lmdr-org/wakegate/internal/api"
+	"github.com/lmdr-org/despertat/internal/api"
 )
 
 // fakeSystem records sleeps and serves canned checks.
@@ -134,7 +134,7 @@ func TestExampleConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.TokenFile != "/etc/wakegate/agent.token" {
+	if cfg.TokenFile != "/etc/despertat/agent.token" {
 		t.Fatalf("token file %q", cfg.TokenFile)
 	}
 }
@@ -144,11 +144,11 @@ func TestReadToken(t *testing.T) {
 	if err := os.WriteFile(path, []byte("0123456789abcdef0123\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("WAKEGATE_TOKEN", "")
+	t.Setenv("DESPERTAT_TOKEN", "")
 	if tok, err := ReadToken(path); err != nil || tok != "0123456789abcdef0123" {
 		t.Fatalf("%q, %v", tok, err)
 	}
-	t.Setenv("WAKEGATE_TOKEN", "short")
+	t.Setenv("DESPERTAT_TOKEN", "short")
 	if _, err := ReadToken(path); err == nil {
 		t.Fatal("a short token must be refused")
 	}

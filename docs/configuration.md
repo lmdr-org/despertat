@@ -1,12 +1,12 @@
 # Configuration
 
-Two YAML files: `/etc/wakegate/proxy.yaml` on the machine that stays on, and
-`/etc/wakegate/agent.yaml` on the target. Unknown settings are errors. Durations are
+Two YAML files: `/etc/despertat/proxy.yaml` on the machine that stays on, and
+`/etc/despertat/agent.yaml` on the target. Unknown settings are errors. Durations are
 written `30s`, `3m`, `1h`. Check a file before restarting:
 
 ```sh
-wakegate proxy -check     # -config /etc/wakegate/proxy.yaml by default
-wakegate agent -check
+despertat proxy -check     # -config /etc/despertat/proxy.yaml by default
+despertat agent -check
 ```
 
 Commented examples: [deploy/proxy.yaml](../deploy/proxy.yaml) and
@@ -24,7 +24,7 @@ Commented examples: [deploy/proxy.yaml](../deploy/proxy.yaml) and
 | `broadcast` | `[255.255.255.255]` | Where the magic packet goes: your network's broadcast address, such as `192.168.1.255`, optionally with a port (`192.168.1.255:7`; port 9 by default). The packet is sent three times, half a second apart, and again every 15 seconds while the target does not answer. |
 | `wake_command` | none | A program and its arguments, run instead of sending the magic packet. See below. |
 | `agent` | none | URL of the agent, such as `http://192.168.1.20:9777`. |
-| `agent_token_file` | `/etc/wakegate/agent.token` | The agent's token. `WAKEGATE_AGENT_TOKEN` overrides it. |
+| `agent_token_file` | `/etc/despertat/agent.token` | The agent's token. `DESPERTAT_AGENT_TOKEN` overrides it. |
 | `probe` | the first service | Without an agent: an address (`host:port`) that accepts connections when the target is awake. |
 | `boot_timeout` | `3m` | How long a request waits for the target to wake up before a `504`. Raise it for a target that boots slowly from power off. |
 | `shutdown_timeout` | `3m` | How long a request waits for a target that is going to sleep, before waking it again. |
@@ -39,16 +39,16 @@ fell asleep is sent again after the wake-up.
 
 **`wake_command`** replaces the magic packet when the proxy cannot send it to the target
 itself: a proxy on a VPS, a target on another VLAN, a server woken through IPMI or a smart
-plug. It runs as the `wakegate` user, at most every 15 seconds while a request waits, with
+plug. It runs as the `despertat` user, at most every 15 seconds while a request waits, with
 a 30-second limit. A non-zero exit is logged.
 
 ```yaml
-  wake_command: [ssh, -i, /etc/wakegate/id_ed25519, root@router, etherwake, -i, br-lan, "04:d9:f5:cb:75:23"]
-  # wake_command: [ipmitool, -H, 192.168.1.21, -U, admin, -f, /etc/wakegate/ipmi.pass, chassis, power, on]
+  wake_command: [ssh, -i, /etc/despertat/id_ed25519, root@router, etherwake, -i, br-lan, "04:d9:f5:cb:75:23"]
+  # wake_command: [ipmitool, -H, 192.168.1.21, -U, admin, -f, /etc/despertat/ipmi.pass, chassis, power, on]
 ```
 
 The systemd unit hides home directories (`ProtectHome=true`): keep the keys and
-passwords such a command needs in `/etc/wakegate`, readable by the `wakegate` group.
+passwords such a command needs in `/etc/despertat`, readable by the `despertat` group.
 
 ### `admin`
 
@@ -113,20 +113,20 @@ set `health` for services that receive large uploads.
 | Setting | Default | |
 |---|---|---|
 | `max_body_mb` | `16` | Request bodies up to this size are kept in memory, so the request can be sent again if the target went to sleep under it. Larger bodies are streamed and sent once. |
-| `state_dir` | `/var/lib/wakegate` | Where the awake window is kept (`proxy.json`). |
+| `state_dir` | `/var/lib/despertat` | Where the awake window is kept (`proxy.json`). |
 
 ## Agent
 
 | Setting | Default | |
 |---|---|---|
 | `listen` | `":9777"` | Address of the agent's API, for the proxy. |
-| `token_file` | `/etc/wakegate/agent.token` | The token the proxy must send. `WAKEGATE_TOKEN` overrides it. At least 16 characters. |
+| `token_file` | `/etc/despertat/agent.token` | The token the proxy must send. `DESPERTAT_TOKEN` overrides it. At least 16 characters. |
 | `idle_timeout` | `30m` | Time without requests before the target goes to sleep, in whole minutes, up to `24h`. The admin page can change it; the change is kept in `state_dir`. |
 | `sleep` | `suspend` | `suspend`, `hibernate`, `poweroff`, or `none` to never sleep. |
 | `keep_awake.sessions` | `all` | Logged-in users keep the target awake: `all`, `active`, or `none`. |
 | `keep_awake.inhibitors` | `true` | systemd sleep inhibitors keep it awake. |
 | `keep_awake.commands` | none | Shell commands; one that exits 0 means work is in progress. |
-| `state_dir` | `/var/lib/wakegate` | Where the idle timeout set from the admin page is kept (`agent.json`). |
+| `state_dir` | `/var/lib/despertat` | Where the idle timeout set from the admin page is kept (`agent.json`). |
 
 Every 15 seconds the agent checks what holds the target awake. The target goes to sleep
 when nothing does and the last request ended `idle_timeout` ago. Before it sleeps, the
@@ -151,7 +151,7 @@ What holds the target awake:
 
   From an SSH session, polkit may refuse an unprivileged user an inhibitor; run it with
   `sudo`, or from a systemd service.
-- **Commands**, run with `sh -c` as the `wakegate` user, at most every 15 seconds, for
+- **Commands**, run with `sh -c` as the `despertat` user, at most every 15 seconds, for
   10 seconds at most each. Exit 0 means busy, any other exit means idle, except 126 and
   127 (not executable, not found): a broken check holds the target awake, and the admin
   page shows why.
@@ -165,7 +165,7 @@ What holds the target awake:
   ```
 
   The unit's sandbox applies to them; a command that needs more, such as `docker ps`,
-  needs a drop-in (`sudo systemctl edit wakegate-agent`):
+  needs a drop-in (`sudo systemctl edit despertat-agent`):
 
   ```ini
   [Service]
@@ -179,5 +179,5 @@ holds the target again) and cancels the stay-awake. The idle timeout still count
 the last request.
 
 Sleeping goes through logind, as `systemctl suspend` does. The installer adds a polkit
-rule that allows it for the `wakegate` user. If the sleep fails, the agent logs the error
+rule that allows it for the `despertat` user. If the sleep fails, the agent logs the error
 and waits another idle timeout.

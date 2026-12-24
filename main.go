@@ -1,5 +1,5 @@
-// Command wakegate wakes a computer when a request needs it and lets it sleep when
-// nothing does. See https://github.com/lmdr-org/wakegate.
+// Command despertat wakes a computer when a request needs it and lets it sleep when
+// nothing does. See https://github.com/lmdr-org/despertat.
 package main
 
 import (
@@ -14,23 +14,23 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/lmdr-org/wakegate/internal/agent"
-	"github.com/lmdr-org/wakegate/internal/proxy"
-	"github.com/lmdr-org/wakegate/internal/wol"
+	"github.com/lmdr-org/despertat/internal/agent"
+	"github.com/lmdr-org/despertat/internal/proxy"
+	"github.com/lmdr-org/despertat/internal/wol"
 )
 
 // version is set at build time: -ldflags "-X main.version=v1.2.3".
 var version = "dev"
 
-const usage = `wakegate wakes a computer when a request needs it and lets it sleep when nothing does.
+const usage = `Desperta't wakes a computer when a request needs it and lets it sleep when nothing does.
 
 Usage:
-  wakegate proxy [-config FILE] [-check]   run on the machine that is always on
-  wakegate agent [-config FILE] [-check]   run on the computer that sleeps
-  wakegate wake [-broadcast ADDR,...] MAC  send a magic packet, to test Wake-on-LAN
-  wakegate version
+  despertat proxy [-config FILE] [-check]   run on the machine that is always on
+  despertat agent [-config FILE] [-check]   run on the computer that sleeps
+  despertat wake [-broadcast ADDR,...] MAC  send a magic packet, to test Wake-on-LAN
+  despertat version
 
-Documentation: https://github.com/lmdr-org/wakegate
+Documentation: https://github.com/lmdr-org/despertat
 `
 
 func main() {
@@ -52,18 +52,18 @@ func main() {
 	case "help", "-h", "-help", "--help":
 		fmt.Print(usage)
 	default:
-		fmt.Fprintf(os.Stderr, "wakegate: unknown command %q\n\n%s", cmd, usage)
+		fmt.Fprintf(os.Stderr, "despertat: unknown command %q\n\n%s", cmd, usage)
 		os.Exit(2)
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "wakegate:", err)
+		fmt.Fprintln(os.Stderr, "despertat:", err)
 		os.Exit(1)
 	}
 }
 
 func runProxy(args []string) error {
 	fs := flag.NewFlagSet("proxy", flag.ExitOnError)
-	path := fs.String("config", "/etc/wakegate/proxy.yaml", "configuration file")
+	path := fs.String("config", "/etc/despertat/proxy.yaml", "configuration file")
 	check := fs.Bool("check", false, "check the configuration and exit")
 	_ = fs.Parse(args)
 	cfg, err := proxy.LoadConfig(*path)
@@ -89,7 +89,7 @@ func runProxy(args []string) error {
 
 func runAgent(args []string) error {
 	fs := flag.NewFlagSet("agent", flag.ExitOnError)
-	path := fs.String("config", "/etc/wakegate/agent.yaml", "configuration file")
+	path := fs.String("config", "/etc/despertat/agent.yaml", "configuration file")
 	check := fs.Bool("check", false, "check the configuration and exit")
 	_ = fs.Parse(args)
 	cfg, err := agent.LoadConfig(*path)
@@ -112,7 +112,7 @@ func runWake(args []string) error {
 	broadcast := fs.String("broadcast", "255.255.255.255", "comma-separated addresses, each with an optional :port (9 by default)")
 	_ = fs.Parse(args)
 	if fs.NArg() != 1 {
-		return fmt.Errorf("usage: wakegate wake [-broadcast ADDR,...] MAC")
+		return fmt.Errorf("usage: despertat wake [-broadcast ADDR,...] MAC")
 	}
 	addrs := strings.Split(*broadcast, ",")
 	if err := wol.Send(fs.Arg(0), addrs, 3, 500*time.Millisecond); err != nil {

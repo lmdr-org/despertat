@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>wakegate</title>
+<title>Desperta’t</title>
 <style>
   :root {
     color-scheme: light dark;
@@ -81,7 +81,7 @@
 <main>
   <header>
     <div>
-      <h1 id="name">wakegate</h1>
+      <h1 id="name">Desperta’t</h1>
       <div id="where"></div>
     </div>
     <span id="state" class="pill s-off" role="status">…</span>
@@ -243,7 +243,7 @@ function emptyRow(body, text, cols) {
 function render(d) {
   target = d.target;
   agent = d.agent;
-  document.title = `${target.name} · wakegate`;
+  document.title = `${target.name} · Desperta’t`;
   $("name").textContent = target.name;
   $("where").textContent = [target.host, target.mac, target.agent ? "" : "no agent: the target manages its own sleep"]
     .filter(Boolean).join(" · ");
@@ -264,7 +264,7 @@ function render(d) {
   renderServices(d.services);
   renderSchedule(d.schedule);
   renderRecent(d.recent);
-  $("foot").textContent = `wakegate ${d.version}${agent ? ` · agent ${agent.version}` : ""} · counters since ` +
+  $("foot").textContent = `Desperta’t ${d.version}${agent ? ` · agent ${agent.version}` : ""} · counters since ` +
     new Date(d.since).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) +
     ". A ×N row groups identical requests in a row.";
 }

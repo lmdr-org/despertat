@@ -2,7 +2,7 @@
 //
 // The agent answers GET /healthz without a token. Every other route needs
 // "Authorization: Bearer <token>". Request and response bodies are JSON; errors are
-// {"error": {"message": "...", "type": "wakegate"}}.
+// {"error": {"message": "...", "type": "despertat"}}.
 package api
 
 import "time"
@@ -136,8 +136,8 @@ type Error struct {
 // ErrorBody says what went wrong.
 type ErrorBody struct {
 	Message string `json:"message"`
-	Type    string `json:"type"` // always "wakegate"
+	Type    string `json:"type"` // always "despertat"
 }
 
 // NewError builds an error body.
-func NewError(msg string) Error { return Error{Error: ErrorBody{Message: msg, Type: "wakegate"}} }
+func NewError(msg string) Error { return Error{Error: ErrorBody{Message: msg, Type: "despertat"}} }

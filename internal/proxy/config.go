@@ -16,10 +16,10 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/lmdr-org/wakegate/internal/rules"
+	"github.com/lmdr-org/despertat/internal/rules"
 )
 
-// Config is /etc/wakegate/proxy.yaml.
+// Config is /etc/despertat/proxy.yaml.
 type Config struct {
 	Target   Target      `yaml:"target"`
 	Admin    AdminConfig `yaml:"admin"`
@@ -142,7 +142,7 @@ func (c *Config) complete() error {
 		}
 		t.Agent = strings.TrimSuffix(t.Agent, "/")
 		if t.AgentTokenFile == "" {
-			t.AgentTokenFile = "/etc/wakegate/agent.token"
+			t.AgentTokenFile = "/etc/despertat/agent.token"
 		}
 	}
 	if t.BootTimeout == 0 {
@@ -161,7 +161,7 @@ func (c *Config) complete() error {
 		return fmt.Errorf("max_body_mb: 0 or more")
 	}
 	if c.StateDir == "" {
-		c.StateDir = "/var/lib/wakegate"
+		c.StateDir = "/var/lib/despertat"
 	}
 	if c.Admin.Listen != "" {
 		listen, err := normalizeListen(c.Admin.Listen)
@@ -289,13 +289,13 @@ func upstreamAddr(v, host string) (string, error) {
 	return net.JoinHostPort(h, port), nil
 }
 
-// ReadAgentToken reads the agent token from WAKEGATE_AGENT_TOKEN, or else from the file.
+// ReadAgentToken reads the agent token from DESPERTAT_AGENT_TOKEN, or else from the file.
 func (c *Config) ReadAgentToken() (string, error) {
-	token := os.Getenv("WAKEGATE_AGENT_TOKEN")
+	token := os.Getenv("DESPERTAT_AGENT_TOKEN")
 	if token == "" {
 		raw, err := os.ReadFile(c.Target.AgentTokenFile)
 		if err != nil {
-			return "", fmt.Errorf("agent token: %w (copy the agent's token file, or set WAKEGATE_AGENT_TOKEN)", err)
+			return "", fmt.Errorf("agent token: %w (copy the agent's token file, or set DESPERTAT_AGENT_TOKEN)", err)
 		}
 		token = strings.TrimSpace(string(raw))
 	}

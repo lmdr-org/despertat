@@ -1,28 +1,33 @@
 #!/bin/sh
-# Installs, updates or removes wakegate on a Linux machine with systemd.
+# Installs, updates or removes Desperta't on a Linux machine with systemd.
 #
 #   install.sh agent                     on the computer that sleeps
 #   install.sh proxy [--agent-token T]   on the machine that is always on
 #   install.sh uninstall [--purge]       removes either; --purge also deletes
-#                                        /etc/wakegate and /var/lib/wakegate
+#                                        /etc/despertat and /var/lib/despertat
 #
-# Next to a built `wakegate` (a release archive, or a clone after `go build`), it
+# Next to a built `despertat` (a release archive, or a clone after `go build`), it
 # installs that build. Piped from curl, it downloads the release for this machine and
 # checks its checksum first:
 #
-#   curl -fsSL https://raw.githubusercontent.com/lmdr-org/wakegate/main/install.sh | sudo sh -s -- agent
+#   curl -fsSL https://raw.githubusercontent.com/lmdr-org/despertat/main/install.sh | sudo sh -s -- agent
 #
 # --version vX.Y.Z picks a release (the latest by default). Configuration files and the
 # agent token are kept when it runs again: it updates the binary, the systemd unit and
 # the polkit rule, and restarts the service if it was running.
+#
+# Until v0.1.1 the project was called wakegate, and this script does not install those
+# releases. It takes over an installation made under that name: configuration, token,
+# state, user and units move to the new name, and what was running runs again.
 set -eu
 
-repo=lmdr-org/wakegate
-bin=/usr/local/bin/wakegate
-etc=/etc/wakegate
+repo=lmdr-org/despertat
+former=wakegate
+bin=/usr/local/bin/despertat
+etc=/etc/despertat
 units=/etc/systemd/system
-rules=/etc/polkit-1/rules.d/50-wakegate.rules
-pkla=/etc/polkit-1/localauthority/50-local.d/50-wakegate.pkla
+rules=/etc/polkit-1/rules.d/50-despertat.rules
+pkla=/etc/polkit-1/localauthority/50-local.d/50-despertat.pkla
 
 die() {
 	echo "install.sh: $*" >&2
@@ -56,23 +61,43 @@ done
 [ "$(uname -s)" = Linux ] || die "Linux only"
 [ -d /run/systemd/system ] || die "systemd is not running on this machine"
 
+# The units an installation made under the former name left on this machine.
+former_units() {
+	for u in agent.service proxy.service; do
+		[ ! -e "$units/$former-$u" ] || echo "$former-$u"
+	done
+}
+remove_former_program() {
+	for u in $(former_units); do
+		systemctl disable --now "$u" 2>/dev/null || true
+		rm -f "$units/$u"
+	done
+	rm -f "/usr/local/bin/$former" "/etc/polkit-1/rules.d/50-$former.rules" \
+		"/etc/polkit-1/localauthority/50-local.d/50-$former.pkla"
+}
+
 uninstall() {
+	remove_former_program
+	if [ -n "$purge" ]; then
+		rm -rf /etc/wakegate /var/lib/wakegate
+		if id "$former" >/dev/null 2>&1; then userdel "$former" 2>/dev/null || true; fi
+	fi
 	for r in proxy agent; do
-		if [ -e "$units/wakegate-$r.service" ]; then
-			systemctl disable --now "wakegate-$r" 2>/dev/null || true
-			rm -f "$units/wakegate-$r.service"
+		if [ -e "$units/despertat-$r.service" ]; then
+			systemctl disable --now "despertat-$r" 2>/dev/null || true
+			rm -f "$units/despertat-$r.service"
 		fi
 	done
 	systemctl daemon-reload
 	rm -f "$bin" "$rules" "$pkla"
 	if [ -n "$purge" ]; then
-		rm -rf "$etc" /var/lib/wakegate
-		if id wakegate >/dev/null 2>&1; then
-			userdel wakegate 2>/dev/null || deluser wakegate 2>/dev/null || true
+		rm -rf "$etc" /var/lib/despertat
+		if id despertat >/dev/null 2>&1; then
+			userdel despertat 2>/dev/null || deluser despertat 2>/dev/null || true
 		fi
-		echo "wakegate removed, with its configuration and state."
+		echo "Desperta't removed, with its configuration and state."
 	else
-		echo "wakegate removed. Kept: $etc, /var/lib/wakegate and the wakegate user (--purge removes them)."
+		echo "Desperta't removed. Kept: $etc, /var/lib/despertat and the despertat user (--purge removes them)."
 	fi
 	exit 0
 }
@@ -93,7 +118,7 @@ src=
 case $0 in
 *install.sh)
 	dir=$(cd "$(dirname "$0")" && pwd)
-	if [ -x "$dir/wakegate" ] && [ -d "$dir/deploy" ]; then
+	if [ -x "$dir/despertat" ] && [ -d "$dir/deploy" ]; then
 		src=$dir
 	fi
 	;;
@@ -106,7 +131,7 @@ if [ -z "$src" ]; then
 	armv6l) arch=armv6 ;;
 	*) die "no release for $(uname -m); build it from source (see the README)" ;;
 	esac
-	name=wakegate-linux-$arch
+	name=despertat-linux-$arch
 	if [ "$version" = latest ]; then
 		base=https://github.com/$repo/releases/latest/download
 	else
@@ -123,15 +148,68 @@ if [ -z "$src" ]; then
 	src=$tmp/$name
 fi
 
-install -m 0755 "$src/wakegate" "$bin"
+install -m 0755 "$src/despertat" "$bin"
 installed=$("$bin" version)
 
-if ! id wakegate >/dev/null 2>&1; then
+# An installation made under the former name moves to the new one: configuration, token,
+# state, unit overrides and user. Its services stop here and start again at the end.
+rename_in() { # file...: the former paths, variables and units, and nothing else
+	sed -i \
+		-e "s#\(/etc\|/var/lib\|/usr/local/bin\)/$former\([^[:alnum:]_-]\|\$\)#\1/despertat\2#g" \
+		-e "s#$former\([- ]\)\(agent\|proxy\|user\)#despertat\1\2#g" \
+		-e "s#WAKEGATE_#DESPERTAT_#g" "$@"
+}
+move() { # from to: false when there is nothing to move, or the new name is taken
+	[ -d "$1" ] || return 1
+	if [ -e "$2" ]; then
+		echo "Kept $1, because $2 exists: compare them, then remove the one you do not need."
+		return 1
+	fi
+	mv "$1" "$2"
+}
+adopted=
+enable=
+start=
+if [ -n "$(former_units)" ] || [ -d "/etc/$former" ]; then
+	echo "Taking over the installation named $former…"
+	for u in $(former_units); do
+		n=despertat-${u#"$former"-}
+		adopted="$adopted $n"
+		if systemctl is-enabled --quiet "$u" 2>/dev/null; then enable="$enable $n"; fi
+		# "activating" is a service that keeps restarting: it is meant to run.
+		case $(systemctl is-active "$u" 2>/dev/null || true) in
+		active | activating | reloading) start="$start $n" ;;
+		esac
+	done
+	for u in $(former_units); do
+		systemctl stop "$u"
+		n=despertat-${u#"$former"-}
+		if move "$units/$u.d" "$units/$n.d"; then
+			for f in "$units/$n.d"/*.conf; do
+				[ ! -e "$f" ] || rename_in "$f"
+			done
+		fi
+	done
+	# Renamed rather than replaced, the user keeps its files and its groups.
+	if id "$former" >/dev/null 2>&1 && ! id despertat >/dev/null 2>&1 &&
+		usermod -l despertat "$former"; then
+		groupmod -n despertat "$former" || true
+	fi
+	if move "/etc/$former" "$etc"; then
+		for f in "$etc"/*.yaml; do
+			[ ! -e "$f" ] || rename_in "$f"
+		done
+	fi
+	move "/var/lib/$former" /var/lib/despertat || true
+	remove_former_program
+fi
+
+if ! id despertat >/dev/null 2>&1; then
 	nologin=$(command -v nologin || echo /bin/false)
 	if command -v useradd >/dev/null 2>&1; then
-		useradd --system --user-group --no-create-home --home-dir /nonexistent --shell "$nologin" wakegate
+		useradd --system --user-group --no-create-home --home-dir /nonexistent --shell "$nologin" despertat
 	else
-		adduser --system --group --no-create-home --shell "$nologin" wakegate
+		adduser --system --group --no-create-home --shell "$nologin" despertat
 	fi
 fi
 
@@ -144,7 +222,7 @@ fi
 token=$etc/agent.token
 write_token() { # value
 	(umask 077 && printf '%s\n' "$1" >"$token")
-	chown root:wakegate "$token"
+	chown root:despertat "$token"
 	chmod 0640 "$token"
 }
 
@@ -153,30 +231,46 @@ if [ "$role" = agent ]; then
 	polkit=
 	if [ -d /usr/share/polkit-1/rules.d ] || [ -d /etc/polkit-1/rules.d ]; then
 		install -d -m 0755 /etc/polkit-1/rules.d
-		install -m 0644 "$src/deploy/50-wakegate.rules" "$rules"
+		install -m 0644 "$src/deploy/50-despertat.rules" "$rules"
 		polkit=1
 	fi
 	if [ -d /etc/polkit-1/localauthority ]; then
 		install -d -m 0755 "$(dirname "$pkla")"
-		install -m 0644 "$src/deploy/50-wakegate.pkla" "$pkla"
+		install -m 0644 "$src/deploy/50-despertat.pkla" "$pkla"
 		polkit=1
 	fi
 elif [ -n "$agent_token" ]; then
 	write_token "$agent_token"
 fi
 
-install -m 0644 "$src/deploy/wakegate-$role.service" "$units/wakegate-$role.service"
+if [ -n "$adopted" ] && id "$former" >/dev/null 2>&1; then
+	# The former user could not be renamed: its files go to the new one.
+	[ ! -d /var/lib/despertat ] || chown -R despertat:despertat /var/lib/despertat
+	[ ! -e "$token" ] || chown root:despertat "$token"
+fi
+
+for u in $adopted; do # the other role too, when both were on this machine
+	[ ! -e "$src/deploy/$u" ] || install -m 0644 "$src/deploy/$u" "$units/$u"
+done
+install -m 0644 "$src/deploy/despertat-$role.service" "$units/despertat-$role.service"
 systemctl daemon-reload
 restarted=
-if systemctl is-active --quiet "wakegate-$role"; then
-	systemctl restart "wakegate-$role"
+if [ -n "$adopted" ]; then
+	for u in $enable; do systemctl enable "$u" 2>/dev/null; done
+	for u in $start; do
+		[ "$u" != "despertat-$role.service" ] || restarted=1
+	done
+	# shellcheck disable=SC2086 # one word per unit
+	[ -z "$start" ] || systemctl start $start
+elif systemctl is-active --quiet "despertat-$role"; then
+	systemctl restart "despertat-$role"
 	restarted=1
 fi
 
 echo
-echo "wakegate $installed installed: $bin, $units/wakegate-$role.service."
+echo "Desperta't $installed installed: $bin, $units/despertat-$role.service."
 if [ -n "$restarted" ]; then
-	echo "wakegate-$role restarted."
+	echo "despertat-$role restarted."
 	exit 0
 fi
 echo
@@ -194,7 +288,7 @@ if [ "$role" = agent ]; then
 	else
 		echo "  2. Review $etc/agent.yaml, kept from the previous installation."
 	fi
-	echo "  3. Start it:  sudo systemctl enable --now wakegate-agent"
+	echo "  3. Start it:  sudo systemctl enable --now despertat-agent"
 	echo "  4. Install the proxy with this agent's token:"
 	echo "     curl -fsSL https://raw.githubusercontent.com/$repo/main/install.sh | sudo sh -s -- proxy --agent-token $(cat "$token")"
 else
@@ -206,6 +300,6 @@ else
 	else
 		echo "  2. The agent token is in $token."
 	fi
-	echo "  3. Check the configuration:  wakegate proxy -check"
-	echo "  4. Start it:  sudo systemctl enable --now wakegate-proxy"
+	echo "  3. Check the configuration:  despertat proxy -check"
+	echo "  4. Start it:  sudo systemctl enable --now despertat-proxy"
 fi

@@ -1,4 +1,4 @@
-module github.com/lmdr-org/wakegate
+module github.com/lmdr-org/despertat
 
 go 1.25
 

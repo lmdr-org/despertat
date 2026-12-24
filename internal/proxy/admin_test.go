@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lmdr-org/wakegate/internal/agent"
-	"github.com/lmdr-org/wakegate/internal/api"
+	"github.com/lmdr-org/despertat/internal/agent"
+	"github.com/lmdr-org/despertat/internal/api"
 )
 
 const testToken = "0123456789abcdef0123"
@@ -254,10 +254,10 @@ func TestAdminStatusAndActions(t *testing.T) {
 	raw, _ := io.ReadAll(resp.Body)
 	resp.Body.Close()
 	for _, want := range []string{
-		`wakegate_target_up 1`,
-		`wakegate_target_state{state="ready"} 1`,
-		`wakegate_requests_total{kind="wake",service="llm"} 0`,
-		`wakegate_schedule_enabled 1`,
+		`despertat_target_up 1`,
+		`despertat_target_state{state="ready"} 1`,
+		`despertat_requests_total{kind="wake",service="llm"} 0`,
+		`despertat_schedule_enabled 1`,
 	} {
 		if !strings.Contains(string(raw), want) {
 			t.Errorf("/metrics lacks %q:\n%s", want, raw)
