@@ -3,7 +3,7 @@
 Both sides speak JSON over HTTP. Errors have one shape:
 
 ```json
-{"error": {"message": "the target is not awake (off)", "type": "wakegate"}}
+{"error": {"message": "the target is not awake (off)", "type": "despertat"}}
 ```
 
 ## Proxy admin API
@@ -85,15 +85,15 @@ curl -s -X POST http://raspberrypi:9778/api/sleep -d '{"action": "suspend"}'
 
 | Metric | |
 |---|---|
-| `wakegate_target_up` | 1 while the target answers. |
-| `wakegate_target_state{state}` | 1 for the current state. |
-| `wakegate_active_requests` | Requests and connections holding the target awake. |
-| `wakegate_wakes_total{from}`, `wakegate_wake_seconds_total{from}` | Successful wake-ups and their duration. |
-| `wakegate_wake_failures_total` | Wake-ups that did not reach ready within `boot_timeout`. |
-| `wakegate_requests_total{service,kind}` | `kind`: `wake`, `other`, `refused`. |
-| `wakegate_requests_woke_total{service}`, `wakegate_requests_errors_total{service}` | |
-| `wakegate_schedule_enabled`, `wakegate_schedule_active` | The awake window. |
-| `wakegate_build_info{version}` | |
+| `despertat_target_up` | 1 while the target answers. |
+| `despertat_target_state{state}` | 1 for the current state. |
+| `despertat_active_requests` | Requests and connections holding the target awake. |
+| `despertat_wakes_total{from}`, `despertat_wake_seconds_total{from}` | Successful wake-ups and their duration. |
+| `despertat_wake_failures_total` | Wake-ups that did not reach ready within `boot_timeout`. |
+| `despertat_requests_total{service,kind}` | `kind`: `wake`, `other`, `refused`. |
+| `despertat_requests_woke_total{service}`, `despertat_requests_errors_total{service}` | |
+| `despertat_schedule_enabled`, `despertat_schedule_active` | The awake window. |
+| `despertat_build_info{version}` | |
 
 They come from the proxy alone: scraping it never wakes the target, and a sleeping target
 is not a failing scrape. Counters start from zero when the proxy restarts.

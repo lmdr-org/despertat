@@ -86,14 +86,14 @@ Reboot, and check that `ethtool` now shows `Wake-on: g`.
 
 ## 4. Test it
 
-On the machine that will run the proxy, install wakegate (or any Wake-on-LAN tool). Then:
+On the machine that will run the proxy, install Desperta't (or any Wake-on-LAN tool). Then:
 
 1. on the target: `sudo systemctl suspend`;
 2. on the proxy's machine, with the target's MAC address and your network's broadcast
    address:
 
    ```sh
-   wakegate wake -broadcast 192.168.1.255 04:d9:f5:cb:75:23
+   despertat wake -broadcast 192.168.1.255 04:d9:f5:cb:75:23
    ```
 
 3. the target should wake within a few seconds. Try again from power off

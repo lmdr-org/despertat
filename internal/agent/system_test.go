@@ -95,7 +95,7 @@ func TestBusyCommands(t *testing.T) {
 	if busy, err := l.Busy(ctx, "exit 1"); busy || err != nil {
 		t.Fatalf("exit 1: %v %v", busy, err)
 	}
-	if _, err := l.Busy(ctx, "no-such-command-wakegate"); err == nil || !strings.Contains(err.Error(), "127") {
+	if _, err := l.Busy(ctx, "no-such-command-despertat"); err == nil || !strings.Contains(err.Error(), "127") {
 		t.Fatalf("missing command: %v", err)
 	}
 }

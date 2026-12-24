@@ -54,7 +54,7 @@ services:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Target.Agent != "http://tower.lan:9777" || c.Target.AgentTokenFile != "/etc/wakegate/agent.token" ||
+	if c.Target.Agent != "http://tower.lan:9777" || c.Target.AgentTokenFile != "/etc/despertat/agent.token" ||
 		c.Target.Probe != "" || *c.Services[0].WaitingPage || c.Services[1].Addr() != "10.0.0.5:7070" ||
 		c.Services[1].Wakes("GET", "/health") {
 		t.Fatalf("%+v", c)

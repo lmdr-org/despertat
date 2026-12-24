@@ -1,6 +1,6 @@
-# wakegate proxy, on the machine that is always on. Reference: docs/configuration.md;
+# Desperta't proxy, on the machine that is always on. Reference: docs/configuration.md;
 # ready-made service entries: docs/services.md. Check with:
-#   wakegate proxy -check -config /etc/wakegate/proxy.yaml
+#   despertat proxy -check -config /etc/despertat/proxy.yaml
 
 target:
   name: tower                    # shown on the admin page and in the logs
@@ -15,7 +15,7 @@ target:
   # The agent on the target. Without it, comment out both lines: the proxy then checks
   # that the first service accepts connections, and the target handles its own sleep.
   agent: http://192.168.1.20:9777
-  agent_token_file: /etc/wakegate/agent.token
+  agent_token_file: /etc/despertat/agent.token
 
   boot_timeout: 3m               # how long a request waits for the target to wake up
 

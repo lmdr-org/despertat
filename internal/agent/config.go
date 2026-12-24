@@ -13,10 +13,10 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/lmdr-org/wakegate/internal/api"
+	"github.com/lmdr-org/despertat/internal/api"
 )
 
-// Config is /etc/wakegate/agent.yaml.
+// Config is /etc/despertat/agent.yaml.
 type Config struct {
 	Listen      string        `yaml:"listen"`
 	TokenFile   string        `yaml:"token_file"`
@@ -67,7 +67,7 @@ func ParseConfig(raw []byte) (*Config, error) {
 		c.Listen = ":9777"
 	}
 	if c.TokenFile == "" {
-		c.TokenFile = "/etc/wakegate/agent.token"
+		c.TokenFile = "/etc/despertat/agent.token"
 	}
 	if c.IdleTimeout == 0 {
 		c.IdleTimeout = 30 * time.Minute
@@ -83,7 +83,7 @@ func ParseConfig(raw []byte) (*Config, error) {
 		c.KeepAwake.Inhibitors = &yes
 	}
 	if c.StateDir == "" {
-		c.StateDir = "/var/lib/wakegate"
+		c.StateDir = "/var/lib/despertat"
 	}
 	if c.IdleTimeout < time.Minute || c.IdleTimeout%time.Minute != 0 || c.IdleTimeout > MaxIdle {
 		return nil, fmt.Errorf("agent config: idle_timeout %s: a whole number of minutes, from 1m to 24h", c.IdleTimeout)
@@ -109,13 +109,13 @@ func ParseConfig(raw []byte) (*Config, error) {
 // MaxIdle bounds the idle timeout, from the configuration or POST /v1/idle.
 const MaxIdle = 24 * time.Hour
 
-// ReadToken reads the token from WAKEGATE_TOKEN, or else from path.
+// ReadToken reads the token from DESPERTAT_TOKEN, or else from path.
 func ReadToken(path string) (string, error) {
-	token := os.Getenv("WAKEGATE_TOKEN")
+	token := os.Getenv("DESPERTAT_TOKEN")
 	if token == "" {
 		raw, err := os.ReadFile(path)
 		if err != nil {
-			return "", fmt.Errorf("token: %w (set WAKEGATE_TOKEN or create the file)", err)
+			return "", fmt.Errorf("token: %w (set DESPERTAT_TOKEN or create the file)", err)
 		}
 		token = strings.TrimSpace(string(raw))
 	}

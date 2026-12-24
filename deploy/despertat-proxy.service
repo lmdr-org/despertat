@@ -1,17 +1,17 @@
 [Unit]
-Description=wakegate proxy: wakes the target when a request needs it
-Documentation=https://github.com/lmdr-org/wakegate
+Description=Desperta't proxy: wakes the target when a request needs it
+Documentation=https://github.com/lmdr-org/despertat
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=wakegate
-Group=wakegate
-ExecStart=/usr/local/bin/wakegate proxy -config /etc/wakegate/proxy.yaml
+User=despertat
+Group=despertat
+ExecStart=/usr/local/bin/despertat proxy -config /etc/despertat/proxy.yaml
 Restart=always
 RestartSec=2
-StateDirectory=wakegate
+StateDirectory=despertat
 StateDirectoryMode=0750
 
 # Lets services listen on ports below 1024, such as 80 or 22.

@@ -14,8 +14,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/lmdr-org/wakegate/internal/api"
-	"github.com/lmdr-org/wakegate/internal/wol"
+	"github.com/lmdr-org/despertat/internal/api"
+	"github.com/lmdr-org/despertat/internal/wol"
 )
 
 // State is the target's state as the proxy sees it.

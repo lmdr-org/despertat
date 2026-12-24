@@ -4,7 +4,7 @@ Entries for `services` in `proxy.yaml`. Each one keeps its usual port, so client
 change the host: the proxy's instead of the target's. On the target, the service must
 listen on the network and start at boot ([target.md](target.md#6-the-services)).
 
-After a change: `wakegate proxy -check && sudo systemctl restart wakegate-proxy`.
+After a change: `despertat proxy -check && sudo systemctl restart despertat-proxy`.
 
 ## Ollama
 
@@ -146,7 +146,7 @@ target awake as well: list the requests that do real work in `wake_on` to avoid 
 ## Calling the proxy from your own client
 
 A client that checks a service before using it can tell a sleeping target from a broken
-service: the proxy's `503` carries `X-Wakegate: 1` and `Retry-After`. It can then wake
+service: the proxy's `503` carries `X-Despertat: 1` and `Retry-After`. It can then wake
 the target and wait for the service with one request on the service's port:
 
 ```sh
@@ -154,4 +154,4 @@ curl -X POST http://proxy:11434/__wake     # 200 {"ok": true, "service": "ollama
 ```
 
 The proxy answers it; the service never sees it. Errors from the proxy have the shape
-OpenAI-compatible clients display: `{"error": {"message": "…", "type": "wakegate"}}`.
+OpenAI-compatible clients display: `{"error": {"message": "…", "type": "despertat"}}`.
